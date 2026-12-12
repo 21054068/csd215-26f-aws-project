@@ -37,7 +37,12 @@ public class SalesApp extends Application {
             var supplierRepo = dataService.getSupplierRepository();
 
             var layoutManager = new LayoutManager();
-            var productController = new ProductController(layoutManager, productRepo, categoryRepo);
+            var productController = new ProductController(
+                    layoutManager,
+                    productRepo,
+                    categoryRepo,
+                    supplierRepo
+            );
             var categoryController = new CategoryController(layoutManager, categoryRepo);
             var supplierController = new SupplierController(layoutManager, supplierRepo);
 
