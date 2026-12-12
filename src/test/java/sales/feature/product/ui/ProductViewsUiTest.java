@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import sales.core.Category;
 import sales.core.Product;
+import sales.core.Supplier;
 import sales.feature.base.ui.helpers.NumberField;
 import sales.feature.base.validation.ValidationMessages;
 import sales.feature.product.validation.ProductData;
@@ -18,6 +19,12 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ProductViewsUiTest {
+
+    private static final Supplier SUPPLIER_ONE =
+            new Supplier(1, "Supplier One", "John Smith", "Manager", "705-555-1234");
+    private static final Supplier SUPPLIER_TWO =
+            new Supplier(2, "Supplier Two", "Jane Smith", "Manager", "705-555-5678");
+    private static final List<Supplier> SUPPLIERS = List.of(SUPPLIER_ONE, SUPPLIER_TWO);
 
     @BeforeAll
     static void initFx() throws InterruptedException {
@@ -40,8 +47,8 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> {
             root.set(ProductNewView.createScene(new ProductNewView.ViewModel(
-                    "", 1, 0.0, 0, false,
-                    categories, ValidationMessages.none(), savedData::set
+                    "", 1, 1, 0.0, 0, false,
+                    categories, SUPPLIERS, ValidationMessages.none(), savedData::set
             )));
 
             // Set the product name
@@ -58,6 +65,7 @@ class ProductViewsUiTest {
         });
 
         assertThat(savedData.get().name()).isEqualTo("Widget");
+        assertThat(savedData.get().supplierId()).isEqualTo(1);
         assertThat(savedData.get().price()).isEqualTo(9.99);
         assertThat(savedData.get().unitsInStock()).isEqualTo(5);
         assertThat(savedData.get().discontinued()).isTrue();
@@ -73,8 +81,8 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> root.set(
                 ProductNewView.createScene(new ProductNewView.ViewModel(
-                        "Pre-filled Name", 2, 12.50, 10, true,
-                        categories, ValidationMessages.none(), _ -> {}
+                        "Pre-filled Name", 2, 2, 12.50, 10, true,
+                        categories, SUPPLIERS, ValidationMessages.none(), _ -> {}
                 ))
         ));
 
@@ -100,13 +108,14 @@ class ProductViewsUiTest {
         FxTestHelper.runOnFxThread(() -> {
             // Pre-select category 2 via ViewModel
             root.set(ProductNewView.createScene(new ProductNewView.ViewModel(
-                    "Test Product", 2, 0.0, 0, false,
-                    categories, ValidationMessages.none(), savedData::set
+                    "Test Product", 2, 2, 0.0, 0, false,
+                    categories, SUPPLIERS, ValidationMessages.none(), savedData::set
             )));
             ((Button)root.get().lookup("#save-button")).fire();
         });
 
         assertThat(savedData.get().categoryId()).isEqualTo(2);
+        assertThat(savedData.get().supplierId()).isEqualTo(2);
     }
 
     // -------------------------------------------------------------------------
@@ -121,8 +130,8 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> {
             var root = ProductEditView.createScene(new ProductEditView.ViewModel(
-                    42, "Widget", 1, 5.99, 3, false,
-                    categories, ValidationMessages.none(),
+                    42, "Widget", 1, 2, 5.99, 3, false,
+                    categories, SUPPLIERS, ValidationMessages.none(),
                     (id, data) -> { updatedId.set(id); updatedData.set(data); },
                     _ -> {}
             ));
@@ -132,6 +141,7 @@ class ProductViewsUiTest {
         assertThat(updatedId.get()).isEqualTo(42);
         assertThat(updatedData.get().name()).isEqualTo("Widget");
         assertThat(updatedData.get().categoryId()).isEqualTo(1);
+        assertThat(updatedData.get().supplierId()).isEqualTo(2);
     }
 
     @Test
@@ -141,8 +151,8 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> {
             var root = ProductEditView.createScene(new ProductEditView.ViewModel(
-                    77, "Widget", 1, 5.99, 3, false,
-                    categories, ValidationMessages.none(),
+                    77, "Widget", 1, 1, 5.99, 3, false,
+                    categories, SUPPLIERS, ValidationMessages.none(),
                     (_, _) -> {},
                     deletedId::set
             ));
@@ -159,9 +169,9 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> root.set(
                 ProductEditView.createScene(new ProductEditView.ViewModel(
-                        1, "", 1, -1.0, 0, false,
-                        categories,
-                        ValidationMessages.of("name", "Name is required", "price", "Price is invalid"),
+                        1, "", 1, -1, -1.0, 0, false,
+                        categories, SUPPLIERS,
+                        ValidationMessages.of("name", "Name is required", "price", "Price is invalid", "supplierId", "Supplier must be set."),
                         (_, _) -> {},
                         _ -> {}
                 ))
@@ -172,6 +182,8 @@ class ProductViewsUiTest {
 
         assertThat(nameError.getText()).isEqualTo("Name is required");
         assertThat(priceError.getText()).isEqualTo("Price is invalid");
+        var supplierError = (Label) root.get().lookup("#supplier-validation-message");
+        assertThat(supplierError.getText()).isEqualTo("Supplier must be set.");
     }
 
     @Test
@@ -181,8 +193,8 @@ class ProductViewsUiTest {
 
         FxTestHelper.runOnFxThread(() -> root.set(
                 ProductEditView.createScene(new ProductEditView.ViewModel(
-                        99, "Widget", 1, 5.99, 3, false,
-                        categories, ValidationMessages.none(),
+                        99, "Widget", 1, 1, 5.99, 3, false,
+                        categories, SUPPLIERS, ValidationMessages.none(),
                         (_, _) -> {},
                         _ -> {}
                 ))
@@ -201,7 +213,7 @@ class ProductViewsUiTest {
     @SuppressWarnings("unchecked")
     void productsView_tableDisplaysCorrectColumns() throws Exception {
         var cat = new Category(1, "Beverages", "");
-        var products = List.of(new Product(1, "Widget", cat, 9.99, 5, false));
+        var products = List.of(new Product(1, "Widget", cat, SUPPLIER_ONE, 9.99, 5, false));
         AtomicReference<Node> root = new AtomicReference<>();
 
         FxTestHelper.runOnFxThread(() -> root.set(
@@ -210,13 +222,15 @@ class ProductViewsUiTest {
 
         var table = (TableView<Product>) root.get().lookup(".table-view");
         // Verify column count and titles
-        assertThat(table.getColumns()).hasSize(6);
+        assertThat(table.getColumns()).hasSize(7);
         assertThat(table.getColumns().get(0).getText()).isEqualTo("ID");
         assertThat(table.getColumns().get(1).getText()).isEqualTo("Name");
         assertThat(table.getColumns().get(2).getText()).isEqualTo("Category");
-        assertThat(table.getColumns().get(3).getText()).isEqualTo("Price");
-        assertThat(table.getColumns().get(4).getText()).isEqualTo("Units In Stock");
-        assertThat(table.getColumns().get(5).getText()).isEqualTo("Discontinued");
+        assertThat(table.getColumns().get(3).getText()).isEqualTo("Supplier");
+        assertThat(table.getColumns().get(3).getCellData(0)).isEqualTo("Supplier One");
+        assertThat(table.getColumns().get(4).getText()).isEqualTo("Price");
+        assertThat(table.getColumns().get(5).getText()).isEqualTo("Units In Stock");
+        assertThat(table.getColumns().get(6).getText()).isEqualTo("Discontinued");
     }
 
     @Test
@@ -224,8 +238,8 @@ class ProductViewsUiTest {
     void productsView_tableContainsAllProductsFromViewModel() throws Exception {
         var cat = new Category(1, "Beverages", "");
         var products = List.of(
-                new Product(1, "Widget", cat, 9.99, 5, false),
-                new Product(2, "Gadget", cat, 14.99, 2, true)
+                new Product(1, "Widget", cat, SUPPLIER_ONE, 9.99, 5, false),
+                new Product(2, "Gadget", cat, SUPPLIER_TWO, 14.99, 2, true)
         );
         AtomicReference<Node> root = new AtomicReference<>();
 
@@ -241,7 +255,7 @@ class ProductViewsUiTest {
     @SuppressWarnings("unchecked")
     void productsView_doubleClickRow_callsOnProductSelected() throws Exception {
         var cat = new Category(1, "Beverages", "");
-        var product = new Product(1, "Widget", cat, 9.99, 5, false);
+        var product = new Product(1, "Widget", cat, SUPPLIER_ONE, 9.99, 5, false);
         var products = List.of(product);
         var selectedProduct = new AtomicReference<Product>();
         AtomicReference<Node> root = new AtomicReference<>();
@@ -255,7 +269,3 @@ class ProductViewsUiTest {
         assertThat(selectedProduct.get()).isEqualTo(product);
     }
 }
-
-
-
-

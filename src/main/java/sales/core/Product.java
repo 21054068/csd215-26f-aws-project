@@ -1,9 +1,11 @@
+
 package sales.core;
 
 public record Product(
         int id,
         String name,
         Category category,
+        Supplier supplier,
         double price,
         int unitsInStock,
         boolean discontinued
@@ -19,6 +21,9 @@ public record Product(
         if (category == null) {
             throw new IllegalArgumentException("Product category is required.");
         }
+        if (supplier == null) {
+            throw new IllegalArgumentException("Product supplier is required.");
+        }
         if (price < 0) {
             throw new IllegalArgumentException("Product price must be non-negative.");
         }
@@ -28,10 +33,20 @@ public record Product(
     }
 
     /**
-     * A helper to return the name of a category without needing to access the category object.
+     * A helper to return the name of a category without
+     * needing to access the category object.
      * @return The name of the product's category.
      */
     public String categoryName() {
         return category.name();
+    }
+
+    /**
+     * A helper to return the company name of a supplier without
+     * needing to access the supplier object.
+     * @return The name of the product's supplier.
+     */
+    public String supplierName() {
+        return supplier.companyName();
     }
 }
